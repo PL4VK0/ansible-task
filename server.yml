@@ -6,7 +6,7 @@
       ansible.builtin.set_fact:
         app_repo: "https://github.com/Practical-DevOps/app-for-devops.git"
         app_dir: "/var/www/html"
-        php_version: 8.4
+        php_version: "8.4"
 
     - name: add php repo to apt
       ansible.builtin.apt_repository:
@@ -68,8 +68,8 @@
     - name: php artisan
       ansible.builtin.shell:
         cmd: |
-          php artisan key:generate
-          php artisan migrate
+          php artisan key:generate --force
+          php artisan migrate --force
         chdir: "{{ app_dir }}"
 
     - name: npm i, npm run build
