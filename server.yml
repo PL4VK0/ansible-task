@@ -65,35 +65,6 @@
         src: app.conf.j2
         dest: "{{ app_dir }}/.env"
 
-    - name: Fail early if db_host is empty or localhost
-      ansible.builtin.assert:
-        that:
-          - db_host | default('') | length > 0
-          - db_host | default('') != 'localhost'
-        fail_msg: "db_host is empty or localhost; the app would try a local socket"
-
-    - name: Show DB_HOST line from the rendered .env
-      ansible.builtin.command: grep '^DB_HOST=' .env
-      args:
-        chdir: "{{ app_dir }}"
-      register: dbhost_line
-      changed_when: false
-
-    - name: Print it
-      ansible.builtin.debug:
-        var: dbhost_line.stdout
-
-    - name: Check the DB port is reachable from the app server
-      ansible.builtin.wait_for:
-        host: "{{ db_host }}"
-        port: 3306
-        timeout: 15
-
-    - name: Clear any cached Laravel config
-      ansible.builtin.command: php artisan config:clear
-      args:
-        chdir: "{{ app_dir }}"
-
     - name: php artisan
       ansible.builtin.shell:
         cmd: |
