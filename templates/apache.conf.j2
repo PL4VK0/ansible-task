@@ -1,0 +1,12 @@
+<VirtualHost *:80>
+  ServerAdmin noone@example.com
+  ServerName {{ inventory_hostname }}
+  DocumentRoot {{ app_dir }}/public
+
+  <Directory {{ app_dir }}/public>
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    Require all granted
+  </Directory>
+
+</VirtualHost>

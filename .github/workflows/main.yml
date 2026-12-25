@@ -6,9 +6,9 @@ name: Tests
 on:
   # Triggers the workflow on push or pull request events but only for the "main" branch
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -18,22 +18,16 @@ jobs:
   # This workflow contains a single job called "build"
   build:
     # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DB_HOST: localhost
-      DB_NAME: lrv
+      DB_NAME: lr
       DB_USER: lrv
       DB_PASS: ${{ secrets.GITHUB_TOKEN }}
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - name: Generate a token
-        id: generate-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v6
       - name: Update apt
         run: sudo apt update
@@ -41,6 +35,8 @@ jobs:
         run: sudo apt install ufw -y
       - name: Setup Ansible
         run: python3 -m pip install --user ansible
+      - name: Add ansible.mariadb collection
+        run: ansible-galaxy collection install ansible.mariadb
       - name: Set masked outputs
         run: |
           echo "::add-mask::$DB_HOST"
@@ -64,9 +60,3 @@ jobs:
         run: |
           sudo apt-get install mariadb-client -y
           mysql -h $DB_HOST -u $DB_USER -D $DB_NAME -p$DB_PASS -e 'SHOW TABLES;' | grep users
-      - name: Final Step
-        env:
-          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
-        run: |
-          gh repo edit $GITHUB_REPOSITORY --visibility private --accept-visibility-change-consequences
-  

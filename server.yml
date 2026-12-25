@@ -1,0 +1,108 @@
+- hosts: server
+  become: true
+
+  tasks:
+    - name: variables
+      ansible.builtin.set_fact:
+        app_repo: "https://github.com/Practical-DevOps/app-for-devops.git"
+        app_dir: "/var/www/html"
+
+    - name: add php repo to apt
+      ansible.builtin.apt_repository:
+        repo: ppa:ondrej/php
+        state: present
+
+    - name: NodeSource repo
+      ansible.builtin.shell: curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+
+    - name: installing php dependencies and composer
+      ansible.builtin.apt:
+        name:
+          - apache2
+          - nodejs
+          - php
+          - php-cli
+          - php-common
+          - php-curl
+          - php-mbstring
+          - php-xml
+          - php-mysql
+          - php-fpm
+          - php-bz2
+          - php-intl
+          - libapache2-mod-php
+          - composer
+        state: present
+
+    - name: git clone
+      ansible.builtin.git:
+        repo: "{{ app_repo }}"
+        clone: true
+        dest: "./devops"
+
+    - name: create app_dir
+      ansible.builtin.shell:
+        cmd: mkdir -p "{{ app_dir }}"
+
+    - name: copy repository content
+      ansible.builtin.copy:
+        src: ./devops/
+        dest: "{{ app_dir }}"
+        remote_src: true
+
+    - name: composer install
+      ansible.builtin.shell:
+        cmd: composer install
+        chdir: "{{ app_dir }}"
+
+    #- name: npm dependencies
+    #  community.general.npm:
+    #    path: "{{ app_dir }}"
+
+    - name: write config file
+      ansible.builtin.template:
+        src: app.conf.j2
+        dest: "{{ app_dir }}/.env"
+
+    - name: php artisan
+      ansible.builtin.shell:
+        cmd: |
+          php artisan key:generate
+          php artisan migrate
+        chdir: "{{ app_dir }}"
+
+    - name: npm i, npm run build
+      ansible.builtin.shell:
+        cmd: |
+          npm i
+          npm run build
+          chdir: "{{ app_dir }}"
+
+    - name: permissions www-data
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        owner: "www-data"
+        group: "www-data"
+        mode: 0755
+        recurse: true
+
+    - name: apache mod
+      community.general.apache2_module:
+        state: present
+        name: rewrite
+
+    - name: apache2 config
+      ansible.builtin.template:
+        src: apache.conf.j2
+        dest: /etc/apache2/sites-available/app.conf
+
+    - name: start application
+      ansible.builtin.shell:
+        cmd: a2ensite app #apache2enablesite
+      notify: restart apache
+
+  handlers:
+    - name: restart apache
+      ansible.builtin.service:
+        name: apache2
+        state: restarted

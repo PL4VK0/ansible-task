@@ -1,0 +1,60 @@
+- hosts: db
+  become: true
+  tasks:
+    - name: starting variables
+      ansible.builtin.set_fact:
+        login_user: root
+        login_pass: lookup('community.general.random_string')
+
+    - name: installing db and pysql package
+      ansible.builtin.apt:
+        name:
+          - mariadb-server
+          - python3-pymysql
+        state: present
+        update_cache: true
+
+    - name: run db daemon
+      ansible.builtin.service:
+        name: mariadb
+        enabled: true
+        state: started
+
+    - name: configuring root
+      ansible.mariadb.mariadb_user:
+        name: "{{ login_user }}"
+        password: "{{ login_pass }}"
+        login_user: "{{ login_user }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+
+    - name: mariadb instance
+      ansible.mariadb.mariadb_db:
+        name: "{{ db_name }}"
+        login_user: "{{ login_user }}"
+        login_password: "{{ login_pass }}"
+        state: present
+        encoding: utf8
+
+    - name: configuring new db_user
+      ansible.mariadb.mariadb_user:
+        name: "{{ db_user }}"
+        password: "{{ db_pass }}"
+        login_user: "{{ login_user }}"
+        login_password: "{{ login_pass }}"
+        host: "%"
+        priv: "{{ db_name }}.*:ALL"
+        state: present
+
+    - name: bind address
+      ansible.builtin.copy:
+        dest: /etc/mysql/my.cnf
+        content: |
+          [mysqld]
+          bind-address=0.0.0.0
+      notify: restart maria
+
+  handlers:
+    - name: restart maria
+      ansible.builtin.service:
+        name: mariadb
+        state: restarted
