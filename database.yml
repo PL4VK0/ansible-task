@@ -1,6 +1,5 @@
 - hosts: db
   become: true
-  vars_files: vars/db.yml
   tasks:
     - name: starting variables
       ansible.builtin.set_fact:
