@@ -106,7 +106,7 @@
         cmd: |
           npm i
           npm run build
-          chdir: "{{ app_dir }}"
+        chdir: "{{ app_dir }}"
 
     - name: permissions www-data
       ansible.builtin.file:

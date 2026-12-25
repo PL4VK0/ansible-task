@@ -1,2 +1,2 @@
 - import_playbook: server.yml
-#- import_playbook: database.yml
+- import_playbook: database.yml
