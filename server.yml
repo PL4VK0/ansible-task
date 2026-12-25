@@ -6,6 +6,7 @@
       ansible.builtin.set_fact:
         app_repo: "https://github.com/Practical-DevOps/app-for-devops.git"
         app_dir: "/var/www/html"
+        php_version: 8.4
 
     - name: add php repo to apt
       ansible.builtin.apt_repository:
@@ -20,17 +21,17 @@
         name:
           - apache2
           - nodejs
-          - php
-          - php-cli
-          - php-common
-          - php-curl
-          - php-mbstring
-          - php-xml
-          - php-mysql
-          - php-fpm
-          - php-bz2
-          - php-intl
-          - libapache2-mod-php
+          - php{{ php_version}}
+          - php{{ php_version}}-cli
+          - php{{ php_version}}-common
+          - php{{ php_version}}-curl
+          - php{{ php_version}}-mbstring
+          - php{{ php_version}}-xml
+          - php{{ php_version}}-mysql
+          - php{{ php_version}}-fpm
+          - php{{ php_version}}-bz2
+          - php{{ php_version}}-intl
+          - libapache2-mod-php{{ php_version}}
           - composer
         state: present
 
